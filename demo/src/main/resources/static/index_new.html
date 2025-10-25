@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Hotel Room Booking</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        input, select, button { margin: 5px; }
+        ul { list-style-type: none; padding: 0; }
+        li { margin-bottom: 10px; }
+        .booked { background-color: #f0c0c0; padding: 5px; }
+    </style>
+</head>
+<body>
+<h1>Hotel Room Booking</h1>
+
+<h2>Add Room</h2>
+<label>Type:</label>
+<select id="roomType">
+    <option value="Single">Single</option>
+    <option value="Double">Double</option>
+    <option value="Suite">Suite</option>
+</select>
+<button onclick="addRoom()">Add Room</button>
+
+<h2>Rooms</h2>
+<ul id="roomList"></ul>
+
+<script>
+    const baseUrl = 'http://localhost:8080/hotel';
+
+    // Load all rooms
+    async function loadRooms() {
+        const response = await fetch(`${baseUrl}/allRooms`);
+        const rooms = await response.json();
+
+        const roomList = document.getElementById('roomList');
+        roomList.innerHTML = '';
+
+        rooms.forEach(room => {
+            const li = document.createElement('li');
+            li.textContent = `Room ID: ${room.roomId}, Type: ${room.type}, Guest: ${room.guestName || '-'}`;
+            if(room.booked) li.classList.add('booked');
+
+            // Book button
+            const bookBtn = document.createElement('button');
+            bookBtn.textContent = 'Book';
+            bookBtn.onclick = () => {
+                const guestName = prompt('Enter guest name:');
+                if(guestName) bookRoom(room.roomId, guestName);
+            };
+
+            // Cancel button
+            const cancelBtn = document.createElement('button');
+            cancelBtn.textContent = 'Cancel';
+            cancelBtn.onclick = () => cancelBooking(room.roomId);
+
+            // Delete button
+            const deleteBtn = document.createElement('button');
+            deleteBtn.textContent = 'Delete';
+            deleteBtn.onclick = () => deleteRoom(room.roomId);
+
+            li.appendChild(bookBtn);
+            li.appendChild(cancelBtn);
+            li.appendChild(deleteBtn);
+
+            roomList.appendChild(li);
+        });
+    }
+
+    // Add Room
+    async function addRoom() {
+        const type = document.getElementById('roomType').value;
+
+        await fetch(`${baseUrl}/addRoom`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ type: type, booked: false, guestName: null })
+        });
+
+        loadRooms();
+    }
+
+    // Book Room
+    async function bookRoom(roomId, guestName) {
+        await fetch(`${baseUrl}/book/${roomId}?guestName=${guestName}`, { method: 'PUT' });
+        loadRooms();
+    }
+
+    // Cancel Booking
+    async function cancelBooking(roomId) {
+        await fetch(`${baseUrl}/cancel/${roomId}`, { method: 'PUT' });
+        loadRooms();
+    }
+
+    // Delete Room
+    async function deleteRoom(roomId) {
+        await fetch(`${baseUrl}/delete/${roomId}`, { method: 'DELETE' });
+        loadRooms();
+    }
+
+    // Load rooms on page load
+    loadRooms();
+</script>
+</body>
+</html>

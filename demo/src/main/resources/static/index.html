@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>To-Do Task Manager</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        ul { list-style-type: none; padding: 0; }
+        li { margin-bottom: 10px; }
+        button { margin-left: 10px; }
+        .completed { text-decoration: line-through; color: gray; }
+    </style>
+</head>
+<body>
+<h1>To-Do Task Manager</h1>
+
+<input type="text" id="taskTitle" placeholder="Enter task title">
+<button onclick="addTask()">Add Task</button>
+
+<h2>Tasks</h2>
+<ul id="taskList"></ul>
+
+<script>
+    const baseUrl = 'http://localhost:8080/tasks';
+     // simple unique id
+
+    // Load all tasks
+    async function loadTasks() {
+        const response = await fetch(baseUrl + '/all');
+        const tasks = await response.json();
+        const taskList = document.getElementById('taskList');
+        taskList.innerHTML = '';
+
+        tasks.forEach(task => {
+            const li = document.createElement('li');
+
+            const span = document.createElement('span');
+            span.textContent = task.title;
+            if(task.completed) span.classList.add('completed');
+            li.appendChild(span);
+
+            // Complete button
+            const completeBtn = document.createElement('button');
+            completeBtn.textContent = 'Complete';
+            completeBtn.onclick = async () => {
+                await completeTask(task.id);
+            };
+            if(task.completed) completeBtn.disabled = true;
+
+            // Delete button
+            const deleteBtn = document.createElement('button');
+            deleteBtn.textContent = 'Delete';
+            deleteBtn.onclick = async () => {
+                await deleteTask(task.id);
+            };
+
+            li.appendChild(completeBtn);
+            li.appendChild(deleteBtn);
+            taskList.appendChild(li);
+        });
+    }
+
+    // Add a new task
+    let taskIdCounter = 1;
+    async function addTask() {
+        const title = document.getElementById('taskTitle').value;
+        if(!title) return alert("Please enter task title");
+
+        await fetch(baseUrl + '/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                id: taskIdCounter++,  // unique long id
+                title: title,
+                completed: false
+            })
+        });
+
+        document.getElementById('taskTitle').value = '';
+        await loadTasks();
+    }
+
+    // Mark task as complete
+    async function completeTask(id) {
+        await fetch(`${baseUrl}/complete/${id}`, { method: 'PUT' });
+        await loadTasks();
+    }
+
+    // Delete a task
+    async function deleteTask(id) {
+        await fetch(`${baseUrl}/delete/${id}`, { method: 'DELETE' });
+        await loadTasks();
+    }
+
+    // Load tasks on page load
+    loadTasks();
+</script>
+</body>
+</html>
